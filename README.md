@@ -1,364 +1,297 @@
 # MolCrafts Zensical Theme
 
-Shared Zensical theme extension for MolCrafts documentation sites.
+[![CI](https://img.shields.io/github/actions/workflow/status/MolCrafts/molcrafts-zensical-theme/test.yml?label=CI)](https://github.com/MolCrafts/molcrafts-zensical-theme/actions/workflows/test.yml)
+[![PyPI](https://img.shields.io/pypi/v/molcrafts-zensical-theme?label=PyPI)](https://pypi.org/project/molcrafts-zensical-theme/)
+[![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
-## Install
+The MolCrafts Zensical Theme is the documentation theme shared by the manuals
+of the MolCrafts projects. It extends the `modern` variant of
+[Zensical](https://zensical.org/) with the MolCrafts palette and typography, a
+manual-style home page, figure cards, and Markdown fences that embed MolVis
+molecular viewers and Vega-Lite charts. The same distribution carries a C++
+handler for mkdocstrings. The theme consists of Jinja templates, static CSS
+and JavaScript and one Python module of fence formatters; it is distributed as
+a Python package and enabled with one line of a site's `zensical.toml`.
+
+Each MolCrafts project keeps its manual in its own repository. Left to
+themselves, the sites would each carry a copy of the palette, the home-page
+layout, the figure markup and the scripts that guard embedded viewers, and the
+copies would drift apart. The theme is built to be the single owner of that
+visual system: a site names the theme, declares at most its product accent
+colour, and writes content. A layout that a second project needs becomes a
+component or modifier of the theme instead of a rule copied into two site
+stylesheets, and the fences are implemented here so that building a manual
+needs this package and Zensical and no other MolCrafts Python package.
+
+The theme is in alpha, at version 0.3.0, and follows Zensical, which has not
+reached 1.0.
+
+## Installing MolCrafts Zensical Theme
+
+The theme is published on PyPI as `molcrafts-zensical-theme` and requires
+Python 3.12 or later. It installs Zensical ≥ 0.0.45, mkdocstrings ≥ 1.0.0 and
+PyYAML ≥ 6.0.
 
 ```bash
 pip install molcrafts-zensical-theme
 ```
 
-Consuming sites should pin the theme in the dependency group that builds their
-docs so builds stay reproducible:
+A site enables it in `zensical.toml`:
 
 ```toml
-[dependency-groups]
-docs = [
-  "zensical>=0.0.45",
-  "molcrafts-zensical-theme>=0.2.3",
-]
-```
-
-For theme development, install the checkout in editable mode instead
-(`pip install -e .`).
-
-The distribution includes the MolCrafts C++ handler for `mkdocstrings`; a
-second Python package is not required. Rendering C++ API documentation still
-requires the `doxygen` executable to be available on `PATH`.
-
-## Use
-
-Add the theme to a Zensical project:
-
-```toml
-[project]
-site_name = "MolCrafts Project"
-site_url = "https://docs.molcrafts.org/example/"
-
 [project.theme]
 name = "molcrafts"
 
 [project.extra.molcrafts]
 product = "molpy"
 accent = "#0284c7"
-accent_soft = "rgba(2, 132, 199, 0.14)"
 ```
 
-All three values are optional. `product` tags the page
-(`html[data-molcrafts-product="…"]`) so site or theme CSS can target one
-product. `accent` sets the product accent (links, hovers, hero eyebrows);
-`accent_soft` is its translucent companion and, when omitted, is derived from
-`accent` via `color-mix`. Sites that set none of these fall back to the brand
-forest/sand accent. The theme ships no per-product color map — each product
-declares its own accent in `zensical.toml`.
+The `[project.theme]` table is the whole visual setup. The theme supplies the
+palette, fonts and navigation features, so a site does not list `features` or
+`palette` of its own. The `[project.extra.molcrafts]` table is optional; a
+site without it uses the default forest and sand accent.
 
-The theme defaults to Zensical's `modern` variant, MolCrafts brand colors from
-`moko.svg`, Inter text, JetBrains Mono code, light/dark palettes, navigation
-tabs, section indexes, instant navigation, code-copy controls, search
-highlighting and suggestions, and TOC following. Consuming sites should not
-re-list these `features`/`palette` in their own `zensical.toml` — the theme
-already supplies them, and an inline list only risks drifting from the defaults.
-For a normal documentation site, setting `name = "molcrafts"` is the complete
-visual setup: typography, both color modes, component colors, and navigation
-behavior are owned by the theme. Product accent settings and the home-page
-components below are optional customization, not required theme tokens.
+The C++ handler additionally needs the `doxygen` executable on `PATH`. The
+browser bundles that draw the embedded viewers and charts are not part of the
+theme; see [Capabilities](#capabilities).
 
-### Product `extra.css` — iron law
+## Building from source
 
-**Product docs must not re-skin the theme.** Palette, hero, manual sections,
-workflow list, feature matrix, doc-map, tile-grid, link-list, figures, and
-light/dark schemes live only in this package.
+```bash
+git clone https://github.com/MolCrafts/molcrafts-zensical-theme.git
+cd molcrafts-zensical-theme
+uv run --extra dev tox -e py
+uv run zensical build -f examples/zensical.toml
+```
 
-| Allowed in product `extra.css` | Forbidden |
-|---|---|
-| Markup **unique to that product** (e.g. MolPy pipeline strip, product GLB viewer) | Restyling `.molcrafts-*` components |
-| Tiny product wordmark / hero wash under `html[data-molcrafts-product="…"]` | Re-declaring `[data-md-color-scheme]` palettes |
-| One-off figure sizing for a product page | Copying theme CSS into the product repo |
+The tox environment builds the wheel and runs the test suite against the
+installed wheel, so the package data is tested as shipped. The second command
+builds the example site under `examples/` into `examples/site`;
+`zensical serve` with the same option serves it with live reload. The C++ page
+of the example needs Doxygen.
 
-Accent colours belong in `zensical.toml` (`[project.extra.molcrafts]`), not in
-product CSS. Prefer promoting a second product's shared layout into a theme
-modifier (`--cards`, `--flip`, …) over duplicating rules in two `extra.css`
-files. Molpack's ~15-line `extra.css` is the size model.
+## Example
 
-## Web Component fences (MolVis + MolPlot) — one model
-
-MolVis and MolPlot use the **same ownership split** so docs sites only depend
-on this theme (+ zensical):
-
-| Layer | Owner | What you install |
-|---|---|---|
-| Build-time fence (Markdown → HTML) | **this theme** | `pip install molcrafts-zensical-theme` |
-| Run-time Web Component | npm package on CDN (or staged `node_modules`) | nothing in Python |
+The fences are registered once in `zensical.toml`. The site also loads the
+viewer bundle that defines the custom element, and turns on `enable_molplot`
+so that the theme loads the chart element:
 
 ```toml
-[project.extra.molcrafts]
-enable_molplot = true   # theme loads staged local assets/molplot/elements.js, then the npm CDN
-
+[project]
 extra_javascript = [
-  # 3D viewer Web Components
-  { path = "https://cdn.jsdelivr.net/npm/@molcrafts/molvis-stage-viewer@0.2.0/dist/main.js", type = "module" },
-  # 2D sketch custom element (when docs embed sketch demos)
-  { path = "https://cdn.jsdelivr.net/npm/@molcrafts/molvis-sketch-viewer@0.2.0/dist/main.js", type = "module" },
+  { path = "https://cdn.jsdelivr.net/npm/@molcrafts/molvis-stage-viewer@0.3.0/dist/main.js", type = "module" },
 ]
+
+[project.extra.molcrafts]
+enable_molplot = true
 
 [project.markdown_extensions.pymdownx.superfences]
 custom_fences = [
-  { name = "mermaid", class = "mermaid" },
   { name = "molvis", class = "molvis", format = "molcrafts_zensical_theme.formatters.molvis_fence" },
   { name = "molvis-gallery", class = "molvis-gallery", format = "molcrafts_zensical_theme.formatters.molvis_gallery_fence" },
   { name = "molplot", class = "molplot", format = "molcrafts_zensical_theme.formatters.molplot_fence", validator = "molcrafts_zensical_theme.formatters.molplot_validator" },
 ]
 ```
 
-**MolVis:** `format="xyz"` etc.; gallery accepts `src`, `npts`,
-`rotation-speed`. **MolPlot:** fence body is a plain Vega-Lite spec (YAML or
-JSON); header options `preset` / `theme` / `width` / `aspect` / `interactive`
-(default aspect **`16:10`**). Use native VL `layer` + `mark: text|rule` for
-labels — there is no molplot annotation extension.
-In docs the theme caps chart width (~36rem). `<molcrafts-chart>` scales
-type with container width so the scienceplots preset stays readable on screen.
+Declaring `markdown_extensions` replaces the default set of Zensical, so a
+real configuration also lists the standard extensions, `attr_list` among
+them; [`examples/zensical.toml`](examples/zensical.toml) is complete.
 
-Local staging (optional): formatters copy each package `dist/` into
-`docs/assets/` when a source is found (env override → `node_modules` → monorepo):
+A page then states its hero in the front matter and embeds a structure and a
+chart as fenced blocks. The body of a `molvis` fence is the structure file and
+the body of a `molplot` fence is a Vega-Lite specification in YAML or JSON:
 
-| Package | Entry | Staged as | Extra monorepo probe |
-|---------|-------|-----------|----------------------|
-| `@molcrafts/molvis-stage-viewer` | `main.js` | `docs/assets/molvis-stage-viewer/` | `../molvis/stage-viewer/dist` |
-| `@molcrafts/molvis-sketch-viewer` | `main.js` | `docs/assets/molvis-sketch-viewer/` | `../molvis/sketch-viewer/dist` |
-| `@molcrafts/ui-vega-lite` | `browser.js` | `docs/assets/molcrafts-chart/` | `../molcrafts-ui/packages/vega-lite/dist/browser` |
-
-Treat `docs/assets/molcrafts-chart/` as **generated** (gitignore in the consumer).
-The fence emits `<molcrafts-chart>`. Staging skips `*.d.ts`, `*.map`, and `*.test.js`.
-Overrides: `MOLVIS_STAGE_VIEWER_DIR`, `MOLVIS_SKETCH_VIEWER_DIR`, `MOLCRAFTS_CHART_DIR`,
-`MOLCRAFTS_DOCS_ASSET_DIR`.
-
-The paper-charting Python package (`molcrafts-molplot`) does **not** ship a
-Markdown fence — docs sites must use this theme.
-
-### Figure cards (MolVis / MolPlot embeds)
-
-One framed card holds the canvas and a journal-style caption underneath.
-Put the viewer/chart first, a `Figure N.` label in the chin, and an `id` for
-cross-references (no product chip):
-
-```html
-<figure id="fig-water" class="molcrafts-figure" markdown>
-  <div class="molcrafts-figure__body">
-    <molvis-viewer format="xyz" …>…</molvis-viewer>
-  </div>
-
-  **Figure 1.** Water molecule (ball-and-stick). Math works here:
-  $\varepsilon'(\omega)$.
-</figure>
-```
-
-In prose, link with Markdown: `[Figure 1](#fig-water)`.
-
-**Why `markdown` is on `<figure>`, not `<figcaption>`:** `md_in_html` does not
-re-parse nested `<figcaption>` content. Put the caption as a trailing Markdown
-paragraph inside a `markdown`-enabled `<figure>` so arithmatex turns `$…$` into
-`.arithmatex` spans MathJax can typeset.
-
-
-## Math (arithmatex + MathJax)
-
-The theme enables `navigation.instant`, so MathJax must re-typeset after every
-client-side page swap. The theme injects the MathJax config (arithmatex
-`processHtmlClass`) and a `document$` re-typeset hook automatically. Sites
-only need the library itself:
-
-```toml
-extra_javascript = [
-  "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js",
-]
-
-[project.markdown_extensions.pymdownx]
-arithmatex = { generic = true }
-```
-
-Load the MathJax CDN **after** other `extra_javascript` entries (or at least
-after any script that might set `window.MathJax`). No separate config file is
-required unless you override `main.html`.
-
-
-## C++ API reference
-
-Enable the bundled handler in the consuming project's `zensical.toml`:
-
-```toml
-[project.plugins.mkdocstrings]
-default_handler = "cpp"
-
-[project.plugins.mkdocstrings.handlers.cpp]
-input = ["include"]
-file_patterns = ["*.h", "*.hpp", "*.cpp"]
-build_dir = ".cache/mkdocstrings-cpp"
-
-[project.plugins.mkdocstrings.handlers.cpp.options]
-show_root_heading = true
-members_order = "source"
-separate_signature = true
-```
-
-Then use normal mkdocstrings directives in Markdown:
-
-```markdown
-::: my_namespace::MyClass
-    options:
-      members_order: source
-```
-
-## Home page
-
-The theme ships a manual-style landing layout that a stock Zensical site does
-not have. It has two parts: a **hero** driven by page front-matter, and a set of
-**manual-home components** you compose in Markdown/HTML in the page body.
-
-### Hero (front-matter)
-
-Set a `hero` mapping in the home page's front-matter; the theme's `main.html`
-renders it above the content. Every field is optional except that a hero only
-renders when the `hero` key is present. The hero's title is the page's only
-h1. `hero.kicker` puts an eyebrow above the title; omit it and none is shown.
-
-```yaml
+````markdown
 ---
 title: molpack
 hide: [navigation, toc]
 hero:
-  kicker: Manual                  # optional eyebrow above the title
-  title: molpack                  # defaults to site_name if omitted
-  description: One or two sentences of positioning.
-  actions:                        # buttons; style "primary" fills, else outline
+  kicker: Manual
+  description: Packing of molecules into simulation boxes.
+  actions:
     - { label: Get started, href: getting_started/, style: primary }
-    - { label: Guide, href: concepts/ }
-  install:                        # right-hand card with copyable tabs
-    label: Install
-    methods:
-      - { label: pip, command: pip install molpack }
-      - { label: uv, command: uv add molpack }
-      - { label: source, command: pip install -e . }
-  badges:                         # badge row under the install card
-    - img: https://img.shields.io/pypi/v/molpack
-      href: https://pypi.org/project/molpack/
-      alt: PyPI version
----
-```
-
-For a single install command, the old shorthand still works:
-
-```yaml
-hero:
   install:
     command: pip install molpack
+---
+
+```{.molvis format="xyz" representation="ball-and-stick" controls="view"}
+3
+water
+O  0.0000  0.0000  0.0000
+H  0.9572  0.0000  0.0000
+H -0.2390  0.9266  0.0000
 ```
 
-### Manual-home components (body)
-
-Wrap the body in `.molcrafts-manual-home` and compose these building blocks (all
-are plain HTML with `markdown` where inner Markdown is wanted):
-
-| Class | Purpose |
-|---|---|
-| `molcrafts-manual-section` | A titled row; pair with `molcrafts-manual-section__header` + `molcrafts-manual-eyebrow` |
-| `molcrafts-manual-index` | Numbered "find the right page" entry list (`<a><span>01</span><strong>…</strong><em>…</em></a>`) |
-| `molcrafts-manual-grid` | Responsive card grid; add `--cols-2` or `--cols-3` (see templates below) |
-| `molcrafts-manual-list` | Vertical row list of `label`/`description` pairs (lighter than `manual-index`) |
-| `molcrafts-workflow-list` | Side-labelled `<article>`s, each with a `molcrafts-workflow-list__meta` tag and a code block |
-| `molcrafts-feature-matrix` | Two-column `<dl>` of capability `<dt>`/`<dd>` pairs |
-| `molcrafts-doc-map` | Grid of `<section><h3>…</h3><p>…</p></section>` linking to nav areas |
-| `molcrafts-sr-only` | Visually-hidden `<h1>` so the page still has a heading for a11y/search |
-
-See `examples/docs/index.md` for a complete, copyable example, and the
-molpy / molpack `docs/index.md` for production use.
-
-### Section templates
-
-A section is built from two orthogonal, opt-in choices so a sub-manual picks a
-layout instead of relying on grid auto-placement. Pick a **frame** (how the
-titled block splits its label from its content) and drop a **content template**
-(how the items inside are arranged) into it.
-
-**Frames** — modifiers on `molcrafts-manual-section`:
-
-| Modifier | Layout |
-|---|---|
-| *(none)* | Two columns: a sticky label column beside the content |
-| `--compact` | Two columns with a static label; a trailing paragraph stacks under the label while the content (e.g. a code block) spans the second column |
-| `--stack` | Single column: eyebrow + title on top, content full width below — use to host wide content or a three-column grid |
-
-**Content templates** — drop one into a frame's body (or straight into
-`molcrafts-manual-home`):
-
-| Template | Arrangement |
-|---|---|
-| `molcrafts-manual-grid molcrafts-manual-grid--cols-2` | Two-column card grid → one column on narrow screens |
-| `molcrafts-manual-grid molcrafts-manual-grid--cols-3` | Three-column card grid → two, then one |
-| `molcrafts-manual-list` | Vertical list of rows |
-| `molcrafts-manual-index` | Numbered entry list |
-
-Each card / row is an `<a>` (link, with accent hover) or a `<div>`, holding a
-`<strong>` label and an `<em>` or `<p>` description. A three-column grid needs
-the room a `--stack` frame gives it:
-
-```html
-<section class="molcrafts-manual-section molcrafts-manual-section--stack" markdown>
-  <div class="molcrafts-manual-section__header" markdown>
-    <span class="molcrafts-manual-eyebrow">Capabilities</span>
-    ## What molpy gives you
-  </div>
-  <div class="molcrafts-manual-grid molcrafts-manual-grid--cols-3">
-    <a href="build/"><strong>Build</strong><em>Assemble systems from parts.</em></a>
-    <a href="type/"><strong>Type</strong><em>Assign force-field parameters.</em></a>
-    <a href="export/"><strong>Export</strong><em>Write LAMMPS, GROMACS, PDB.</em></a>
-  </div>
-</section>
+```molplot preset="molplot" aspect="16:10" interactive="false"
+mark: line
+data:
+  values:
+    - {r: 3.4, g: 0.2}
+    - {r: 3.7, g: 2.9}
+encoding:
+  x: {field: r, type: quantitative, title: "r (Å)"}
+  y: {field: g, type: quantitative, title: "g(r)"}
 ```
+````
 
-## Local Example
+The first fence becomes a `<molvis-viewer>` element and the second a
+`<molcrafts-chart>` element that carries the specification as JSON.
 
-```bash
-zensical build -f examples/zensical.toml
-zensical serve -f examples/zensical.toml
-```
+## Capabilities
 
-The usage surface is Zensical-native: configure sites with `zensical.toml`.
-Zensical 0.0.45 still discovers packaged themes through the historical
-`mkdocs.themes` entry point and reads theme-package defaults from
-`mkdocs_theme.yml`; this package uses those hooks only for Zensical theme
-discovery, not for `mkdocs.yml` configuration.
+- Site appearance
+  - Base: the Zensical `modern` variant, Inter for text, JetBrains Mono for
+    code, Lucide icons, and the MolCrafts mark as logo and favicon
+  - Colour: a light and a dark palette that follow the system preference,
+    with a toggle; brand anchors as CSS custom properties in `tokens.css`
+  - Navigation: sticky tabs, sections, section index pages, breadcrumbs,
+    instant navigation with prefetch, anchor tracking, back-to-top and footer
+    links
+  - Content: copy, select and annotate controls on code blocks, linked
+    content tabs, footnote tooltips, search highlighting and suggestions, and
+    a table of contents that follows the scroll position
+  - Footer: a credit line for Zensical and the theme, removed by
+    `extra.generator = false`
+- Site configuration, in `[project.extra.molcrafts]`
+  - `product`: sets `data-molcrafts-product` on the root element, so that a
+    stylesheet can address one product
+  - `accent`: the product accent of links, hovers and focus rings
+  - `accent_soft`: the translucent companion of the accent; derived from
+    `accent` when absent
+  - `enable_molplot`: loads the scripts of both chart elements, each from the
+    site's `assets/` when present and else from the jsDelivr CDN: the
+    `<molcrafts-chart>` that the `molplot` fence emits, from
+    `assets/molcrafts-chart/browser.js` or `@molcrafts/ui-vega-lite@0.1.0-alpha.1`,
+    and the earlier `<molplot-chart>` of hand-written pages, from
+    `assets/molplot/elements.js` or `@molcrafts/molplot@latest`
+- Home page
+  - Front-matter key `hero`: `kicker`, `title` (the site name when absent),
+    `description`, `actions` (`label`, `href`, `style`), `install` (one
+    `command`, or `methods` shown as tabs, each with a copy button) and
+    `badges` (`img`, `href`, `alt`)
+  - Container: `molcrafts-manual-home`
+  - Sections: `molcrafts-manual-section` with
+    `molcrafts-manual-section__header` and `molcrafts-manual-eyebrow`, and
+    the frames `--compact`, `--stack`, `--flip` and `--body-col`
+  - Content templates: `molcrafts-manual-grid` (`--cols-2`, `--cols-3`),
+    `molcrafts-manual-list`, `molcrafts-manual-index`,
+    `molcrafts-workflow-list`, `molcrafts-feature-matrix` (`--cards`),
+    `molcrafts-doc-map` (`--cards`), `molcrafts-tile-grid` (`--cols-2`) and
+    `molcrafts-link-list`
+  - `molcrafts-sr-only`: a visually hidden heading
+- Figures
+  - `molcrafts-figure`: a framed card with the viewer or chart in
+    `molcrafts-figure__body` (`--chart` for charts) and a caption below,
+    labelled with `molcrafts-figure__label`
+  - `molcrafts-figure-grid`: two figures side by side
+- Markdown fences, in `molcrafts_zensical_theme.formatters`
+  - `molvis`: emits `<molvis-viewer>` from an inline structure. Attributes:
+    `format` (required), `representation`, `controls`, `modes`, `mode`,
+    `background`, `width`, `height`
+  - `molvis-gallery`: emits `<molvis-style-gallery>` from an inline structure
+    or `src`. Attributes: `format`, `representations`, `background`,
+    `rotation-speed`
+  - MolVis formats: `pdb`, `xyz`, `cif`, `sdf`, `mol2`, `gro`, `lammps`,
+    `lammps-dump`, `poscar`, `cube`, `chgcar`, `dcd`, `xtc`, `trr`
+  - `molplot`: emits `<molcrafts-chart>` from a Vega-Lite specification.
+    The header options `preset`, `aspect` (16:10 when absent),
+    `interactive`, `theme` and `width` become attributes of the element, and
+    `root` sets the directory against which data files are resolved. `theme`
+    and `width` are read by the pinned `0.1.0-alpha.1` element; `width` sets
+    the chart width outside a figure card (default `min(100%, 36rem)`)
+  - `molplot` data references: `{$file: path}` embeds a JSON, YAML or CSV
+    file from the documentation root as inline values, `$as: url` keeps it as
+    a site URL, and `{$url: ...}` names a remote source
+  - `molplot` typography: serif and mathematical fonts for axes, legends and
+    titles, merged under the `config` of the specification
+  - Validation: a `molvis` or `molvis-gallery` fence with an unknown
+    attribute, format, control, mode or representation is not converted and
+    stays in the page as plain text; a `molplot` body that cannot be parsed
+    or resolved is replaced by a `molplot-error` message
+  - Bundle staging: when a build of `@molcrafts/molvis-stage-viewer`,
+    `@molcrafts/molvis-sketch-viewer` or `@molcrafts/ui-vega-lite` is found in
+    `node_modules` or in a sibling checkout, it is copied to `docs/assets/`
+  - Embed guard: `embeds-guard.js` marks a `<molvis-viewer>`,
+    `<molcrafts-chart>` or `<molplot-chart>` whose element was never defined
+    and reports the missing script in the console
+- Mathematics
+  - MathJax configuration for `pymdownx.arithmatex` with `generic = true`;
+    the site loads the MathJax library itself
+  - Re-typesetting after each instant-navigation page change
+- C++ API reference
+  - mkdocstrings handler `cpp`, which runs Doxygen and renders its XML
+  - Declarations: namespaces, classes, structs, unions, concepts, enums,
+    type aliases, variables, functions and overload sets
+  - Handler keys: `input`, `file_patterns`, `build_dir`, `doxygen_bin`,
+    `doxygen_timeout`, `recursive`, `extra_doxygen`
+  - Render options: `heading_level`, `show_root_heading`,
+    `show_root_full_path`, `members`, `members_order`, `show_private`,
+    `show_protected`, `show_source_location`, `separate_signature`,
+    `show_template_parameters`, `show_enum_values`
 
-### Package layout
+The `molvis` and `molvis-gallery` fences take their attributes in the
+attribute-list form, as in the example, which needs the `attr_list`
+extension. The `molplot` fence takes its options directly after the fence
+name, and a header with an unknown option is not treated as a fence.
 
-The `mkdocs.themes` entry point resolves to `molcrafts_zensical_theme.templates`,
-and Zensical takes the theme directory to be that module's directory — then
-copies every non-template file it finds there into the built site. So the theme
-directory holds theme files only; package code (`formatters`) lives one level up
-in `molcrafts_zensical_theme`, the same split as `material.templates` upstream.
-`tests/test_theme_package.py` guards it.
+The element drawn by the `molplot` fence is defined by the browser bundle of
+`@molcrafts/ui-vega-lite`, from
+[molcrafts-ui](https://github.com/MolCrafts/molcrafts-ui). A site turns on
+`enable_molplot` and lists no chart script itself: the theme imports
+`assets/molcrafts-chart/browser.js`, which the formatter copies into
+`docs/assets/molcrafts-chart/` when it finds a build, and falls back to
+`@molcrafts/ui-vega-lite@0.1.0-alpha.1` on jsDelivr.
 
-```
-src/molcrafts_zensical_theme/
-├── __init__.py
-├── formatters.py          # importable as molcrafts_zensical_theme.formatters
-└── templates/             # ← theme directory
-    ├── mkdocs_theme.yml
-    ├── main.html
-    ├── partials/
-    └── assets/
-```
+The rule recorded in this repository as "Product `extra.css` — iron law" is
+that product documentation must not re-skin the theme. A site stylesheet holds
+only markup that is unique to that product; the palette, the hero, the
+home-page components and the figures are styled here and nowhere else.
 
-## CI
+## Documentation
 
-| workflow | jobs | runs |
-| --- | --- | --- |
-| `lint.yml` | `lint / hooks`: every commit-stage hook in `.pre-commit-config.yaml` (hygiene, ruff check); `lint / workflows`: MolCrafts/molcrafts-ci/actions/check-workflows | every push, PRs into dev/master/main |
-| `test.yml` | `test / context`, `test / python (3.12)`, plus `3.13` and `3.14` on the full tier: pytest against the built wheel | every push, PRs into dev/master/main |
-| `release.yml` | `release / guard`, lint + test, `release / build`, `release / pypi`, `release / github` | `v*` tags; `workflow_dispatch` is a build-only dry run; upload only on a `v*` tag pushed to MolCrafts (`publish`) |
+- [`examples/zensical.toml`](examples/zensical.toml): A complete site
+  configuration with the fences, MathJax and the C++ handler
+- [`examples/docs/index.md`](examples/docs/index.md): A home page built from
+  the hero and the manual-home components
+- [`examples/docs/components.md`](examples/docs/components.md): A catalogue
+  page of the components and of the standard Zensical elements under the theme
+- [`examples/docs/molvis.md`](examples/docs/molvis.md) and
+  [`examples/docs/molplot.md`](examples/docs/molplot.md): The embedded viewer
+  and chart, with their attributes and figure cards
+- [`examples/docs/cpp.md`](examples/docs/cpp.md): The C++ handler applied to
+  [`examples/cpp/include/demo/api.hpp`](examples/cpp/include/demo/api.hpp)
+- [Zensical](https://zensical.org/): The documentation engine and its
+  authoring features
+- [Issue tracker](https://github.com/MolCrafts/molcrafts-zensical-theme/issues)
 
-The full tier runs on every fork push, on `master` on MolCrafts, on pull
-requests, tags and dispatches; a feature-branch push to MolCrafts gets 3.12
-only. Each workflow's first job, `<file> / context`, runs
-`MolCrafts/molcrafts-ci/actions/ci-context`, and the other jobs gate on its
-outputs. Shared setup comes from `MolCrafts/molcrafts-ci/actions`. The example site is not built
-in CI: its C++ handler needs Doxygen, which is optional.
+## Directory organization
+
+- [`src/molcrafts_zensical_theme`](src/molcrafts_zensical_theme): The Python
+  package; `formatters.py` holds the fence formatters
+- [`src/molcrafts_zensical_theme/templates`](src/molcrafts_zensical_theme/templates):
+  The theme directory that Zensical loads: `mkdocs_theme.yml`, `main.html`,
+  `partials/` and `assets/`
+- [`src/mkdocstrings_handlers/cpp`](src/mkdocstrings_handlers/cpp): The C++
+  handler for mkdocstrings and its template
+- [`examples`](examples): The example site and the C++ header it documents
+- [`tests`](tests): Tests of the formatters, the handler, the package layout
+  and the brand tokens
+
+Zensical finds the theme through the `mkdocs.themes` entry point and copies
+every non-template file of the theme directory into the built site, which is
+why package code is kept outside `templates/`.
+
+## Contributing
+
+Changes are submitted as pull requests against the `dev` branch. The checks
+are the hooks in `.pre-commit-config.yaml` and
+`uv run --extra dev tox -e py`. The theme stays Jinja templates and static
+assets, and `tokens.css` is kept identical to the brand tokens of the
+MolCrafts index site. A release is a `v*` tag that matches the version in
+`pyproject.toml`.
+
+## License
+
+The MolCrafts Zensical Theme is distributed under the
+[BSD 3-Clause License](LICENSE).

@@ -7,7 +7,9 @@ Packages follow the **same contract**:
    ``molcrafts-zensical-theme`` (+ zensical) — not the molvis / molplot
    Python libraries.
 2. **Run time (browser):** the corresponding npm CDN / staged bundle upgrades
-   the custom element. Sites load it once via ``extra_javascript``.
+   the custom element. Sites load the MolVis bundle once via
+   ``extra_javascript``; the theme's ``main.html`` loads the chart bundle
+   when ``extra.molcrafts.enable_molplot`` is on.
 
 MolVis docs load **two** viewer packages (not the engines):
 
@@ -101,7 +103,6 @@ GALLERY_ATTRIBUTES = {
 MOLPLOT_OPTIONS = (
     "preset",
     "theme",
-    "type",
     "width",
     "aspect",
     "root",

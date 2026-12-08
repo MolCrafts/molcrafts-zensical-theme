@@ -40,8 +40,9 @@ uv run --extra dev tox -e py   # includes token contract + optional index identi
 3. Version in `pyproject.toml`; release with `v*` tag → PyPI workflow.
 4. MolVis/MolPlot fences: theme owns Markdown→HTML. The molplot fence emits
    `<molcrafts-chart>` and stages `assets/molcrafts-chart/browser.js` from
-   `@molcrafts/ui-vega-lite`. MolVis is unchanged. `enable_molplot` still loads
-   the older MolPlot element for products that have not switched their script tag.
+   `@molcrafts/ui-vega-lite`. MolVis is unchanged. `enable_molplot` loads both
+   chart bundles: `<molcrafts-chart>` (local copy, else the pinned
+   `@molcrafts/ui-vega-lite` CDN build) and the older `<molplot-chart>`.
 5. **Iron law — product docs do not own visual system CSS.** Hero, manual-home,
    sections, workflow-list, feature-matrix, doc-map, tile-grid, link-list,
    palette, and figures are theme-only. Product `extra.css` is only for that

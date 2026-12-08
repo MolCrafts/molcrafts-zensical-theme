@@ -323,6 +323,16 @@ def test_molplot_validator_rejects_unknown_options() -> None:
     )
 
 
+def test_molplot_validator_rejects_the_type_option_no_element_reads() -> None:
+    assert not molplot_validator(
+        "molplot",
+        {"preset": "molplot", "type": "line"},
+        {},
+        {},
+        None,
+    )
+
+
 def test_chart_bundle_is_staged(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

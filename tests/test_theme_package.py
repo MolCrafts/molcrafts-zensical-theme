@@ -3,6 +3,8 @@ from __future__ import annotations
 from importlib.metadata import entry_points
 from pathlib import Path
 
+from jinja2 import Environment
+
 
 def _theme_dir() -> Path:
     """Resolve the theme directory the way Zensical's `get_theme_dir` does."""
@@ -39,15 +41,62 @@ def test_embeds_guard_reports_unregistered_molplot_in_console() -> None:
     assert "embeds-guard.js" in main
 
 
-def test_theme_injects_molplot_from_enable_flag() -> None:
-    """Products only flip extra.molcrafts.enable_molplot; theme owns the URLs."""
+def test_embeds_guard_names_the_flag_for_an_undefined_chart_element() -> None:
+    """The theme loads the chart bundle, so the hint names its flag, not a script tag."""
+    root = Path(__file__).resolve().parents[1]
+    guard = (
+        root
+        / "src"
+        / "molcrafts_zensical_theme"
+        / "templates"
+        / "assets"
+        / "javascripts"
+        / "embeds-guard.js"
+    ).read_text(encoding="utf-8")
+    report_chart = guard[
+        guard.index("function reportChart") : guard.index("function reportMolvis")
+    ]
+
+    assert "enable_molplot" in report_chart
+
+
+def _render_chart_loader(extra: dict) -> str:
+    """Render what `main.html` puts in the scripts block ahead of the base scripts."""
     root = Path(__file__).resolve().parents[1]
     main = (
         root / "src" / "molcrafts_zensical_theme" / "templates" / "main.html"
     ).read_text(encoding="utf-8")
-    assert "enable_molplot" in main
-    assert "assets/molplot/elements.js" in main
-    assert "cdn.jsdelivr.net/npm/@molcrafts/molplot" in main
+    start = main.index("{% block scripts %}") + len("{% block scripts %}")
+    env = Environment(autoescape=True)
+    env.filters["url"] = lambda value: f"../{value}"
+    return env.from_string(main[start : main.index("{{ super() }}", start)]).render(
+        config={"extra": extra}
+    )
+
+
+def test_enable_flag_loads_the_bundle_of_each_chart_element() -> None:
+    """Products only flip extra.molcrafts.enable_molplot; the theme owns the URLs.
+
+    A `molplot` fence emits `<molcrafts-chart>` and a hand-written page may hold
+    `<molplot-chart>`: each bundle is tried at its staged path, then on the CDN.
+    """
+    loader = _render_chart_loader({"molcrafts": {"enable_molplot": True}})
+
+    assert "../assets/molcrafts-chart/browser.js" in loader
+    assert (
+        "https://cdn.jsdelivr.net/npm/@molcrafts/ui-vega-lite@0.1.0-alpha.1"
+        "/dist/browser/browser.js"
+    ) in loader
+    assert "../assets/molplot/elements.js" in loader
+    assert "https://cdn.jsdelivr.net/npm/@molcrafts/molplot@" in loader
+
+
+def test_no_chart_bundle_is_loaded_without_the_flag() -> None:
+    for extra in ({}, {"molcrafts": {"product": "molpy"}}):
+        loader = _render_chart_loader(extra)
+
+        assert "import(" not in loader
+        assert "jsdelivr" not in loader
 
 
 def test_theme_directory_ships_no_package_code() -> None:

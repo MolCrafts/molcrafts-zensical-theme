@@ -221,20 +221,34 @@
 {% block scripts %}
   {#
     Product zensical.toml only flips extra.molcrafts.enable_molplot.
-    Theme owns the URLs: staged local first (monorepo / zensical serve),
-    then the published npm CDN so production still works when
-    docs/assets/molplot/ is gitignored.
+    Theme owns the URLs of both chart elements: <molcrafts-chart>, which the
+    molplot fence emits, and <molplot-chart>, which hand-written pages may
+    hold. Each bundle is tried at its staged local path first (monorepo /
+    zensical serve), then on the published npm CDN so production still works
+    when docs/assets/molcrafts-chart/ and docs/assets/molplot/ are gitignored.
   #}
   {% if config.extra.molcrafts and config.extra.molcrafts.enable_molplot %}
   <script type="module">
-    const local = "{{ 'assets/molplot/elements.js' | url }}";
-    const cdn = "https://cdn.jsdelivr.net/npm/@molcrafts/molplot@latest/dist/elements.js";
-    try {
-      await import(local);
-    } catch (err) {
-      console.warn("[molcrafts] local molplot bundle failed; using CDN", local, err);
-      await import(cdn);
-    }
+    const bundles = [
+      [
+        "{{ 'assets/molcrafts-chart/browser.js' | url }}",
+        "https://cdn.jsdelivr.net/npm/@molcrafts/ui-vega-lite@0.1.0-alpha.1/dist/browser/browser.js",
+      ],
+      [
+        "{{ 'assets/molplot/elements.js' | url }}",
+        "https://cdn.jsdelivr.net/npm/@molcrafts/molplot@latest/dist/elements.js",
+      ],
+    ];
+    await Promise.all(
+      bundles.map(async ([local, cdn]) => {
+        try {
+          await import(local);
+        } catch (err) {
+          console.warn("[molcrafts] local chart bundle failed; using CDN", local, err);
+          await import(cdn);
+        }
+      }),
+    );
   </script>
   {% endif %}
   {{ super() }}

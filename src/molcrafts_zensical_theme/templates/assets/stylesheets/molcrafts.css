@@ -1819,9 +1819,9 @@ body:has(#molcrafts-home-hero-title) .md-content__inner > h1{
   white-space: pre-wrap;
 }
 
-/* Docs host for <molplot-chart>.
+/* Docs host for <molplot-chart> and <molcrafts-chart>.
 
-   Standalone fences cap width; figure cards fill the card (see below).
+   Standalone fences default to min(100%, 36rem) and follow `width`; figure cards fill the card (see below).
    Axis type is Times + math fonts (set in VL config / molplot theme).
    Ink colour tracks the page; do not !important-override SVG text sizes. */
 .md-typeset :is(molplot-chart, molcrafts-chart),
@@ -1832,8 +1832,9 @@ body:has(#molcrafts-home-hero-title) .md-content__inner > h1{
   display: block;
   position: relative;
   box-sizing: border-box;
-  width: min(100%, 36rem);
-  max-width: 36rem;
+  /* The element sets --molplot-width from its `width` attribute. */
+  width: min(100%, var(--molplot-width));
+  max-width: 100%;
   margin-inline: auto;
   aspect-ratio: var(--molplot-aspect, 4 / 3);
   /* Equal host margin so the plot is not flush to the card chrome. */
@@ -1879,7 +1880,6 @@ body:has(#molcrafts-home-hero-title) .md-content__inner > h1{
 
 .md-typeset .molplot{
   width: 100%;
-  max-width: 36rem;
   margin-inline: auto;
 }
 
