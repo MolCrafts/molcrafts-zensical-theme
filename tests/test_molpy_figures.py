@@ -81,7 +81,6 @@ def test_argon_rdf_keeps_the_published_scale(figures: list[tuple[Path, str]]) ->
     assert spec["encoding"]["y"]["scale"]["domain"] == [0, 3.2]
     assert spec["encoding"]["x"]["title"] == "r (Å)"
     values = spec["data"]["values"]
-    peak = max(values, key=lambda row: row["g"])
-    assert peak["r"] == 3.725
-    assert peak["g"] == 2.9589
+    source = DOCS / "series/rdf/argon_gr.json"
+    assert values == json.loads(source.read_text(encoding="utf-8"))
     assert values[0]["g"] == 0.0
