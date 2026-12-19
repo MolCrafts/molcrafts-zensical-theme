@@ -42,9 +42,9 @@ Load the ESM bundle once in `zensical.toml`:
 ```toml
 extra_javascript = [
   # 3D viewer (this page)
-  { path = "https://cdn.jsdelivr.net/npm/@molcrafts/molvis-stage-viewer@0.2.0/dist/main.js", type = "module" },
+  { path = "https://cdn.jsdelivr.net/npm/@molcrafts/molvis-stage-viewer@0.3.0/dist/main.js", type = "module" },
   # 2D sketch custom element when you embed sketch demos
-  # { path = "https://cdn.jsdelivr.net/npm/@molcrafts/molvis-sketch-viewer@0.2.0/dist/main.js", type = "module" },
+  # { path = "https://cdn.jsdelivr.net/npm/@molcrafts/molvis-sketch-viewer@0.3.0/dist/main.js", type = "module" },
 ]
 ```
 

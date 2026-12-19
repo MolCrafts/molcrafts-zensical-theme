@@ -5,7 +5,7 @@
 #include <string>
 #include <type_traits>
 
-/// @brief Demonstration API used by the mkdocstrings-cpp documentation site.
+/// @brief Demonstration API documented by the example site's C++ page.
 ///
 /// This namespace exercises common C++ declaration shapes that a real
 /// library would expose: class templates, enum classes, function

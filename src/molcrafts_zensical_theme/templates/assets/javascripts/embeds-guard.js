@@ -87,7 +87,7 @@
     var srcs = scriptSrcs(/molcrafts-chart/i);
     var hint =
       srcs.length === 0
-        ? "Load assets/molcrafts-chart/browser.js (the @molcrafts/ui-vega-lite browser bundle)."
+        ? "Set extra.molcrafts.enable_molplot = true so the theme loads assets/molcrafts-chart/browser.js (then the npm CDN)."
         : "Scripts that look like the chart bundle: " + srcs.join(", ");
     console.error(
       "[molcrafts] found " +

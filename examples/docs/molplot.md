@@ -5,9 +5,11 @@ description: Embed interactive scientific charts with a concise fenced block.
 
 # MolPlot formatter
 
-Write a Vega-Lite specification in a `molplot` fenced block. The formatter
-turns it into the MolPlot Web Component at build time, so documentation authors
-never need to write HTML or JavaScript.
+Write a Vega-Lite specification in a `molplot` fenced block. At build time the
+formatter turns it into a `<molcrafts-chart>` element that carries the
+specification as JSON, so documentation authors never need to write HTML or
+JavaScript. With `extra.molcrafts.enable_molplot = true` the theme loads the
+script that defines the element.
 
 ## Conformer energy landscape
 
@@ -100,13 +102,35 @@ encoding:
 ```
 ````
 
-| Fence option | Values | Default |
-|---|---|---|
-| `preset` | `molplot`, `molplot-paper` | `molplot` |
-| `theme` | `auto`, `light`, `dark` | `auto` |
-| `aspect` | `16:10`, `4:3`, `16:9`, `W:H` | `16:10` |
-| `width` | CSS length | host default (~36rem max) |
-| `type` | Chart type hint forwarded to MolPlot | (unset) |
+The formatter accepts YAML or JSON and emits:
 
-The formatter accepts YAML or JSON. MolPlot supplies the preset, layout, and
-default interaction; the fenced body remains a portable Vega-Lite specification.
+```html
+<div class="molplot">
+  <molcrafts-chart preset="molplot" theme="auto" aspect="16:10" label="Chart" label-hidden>
+    <script type="application/json">{"mark": "point", ...}</script>
+  </molcrafts-chart>
+</div>
+```
+
+`label-hidden` keeps the accessible name `Chart` without drawing a title into
+the plot; the figure caption is the visible title. The element is defined by
+the browser bundle of `@molcrafts/ui-vega-lite`. With `enable_molplot` on, the
+theme loads `assets/molcrafts-chart/browser.js` when the site has one (the
+formatter copies it there from `node_modules` or a sibling `molcrafts-ui`
+checkout) and otherwise version `0.1.0-alpha.1` from jsDelivr.
+
+The fence accepts these options and no others; a header with any other option
+is not treated as a fence:
+
+| Fence option | Effect | When absent |
+|---|---|---|
+| `preset` | Chart preset: `molplot` or `molplot-paper`. Any other name draws an error in place of the chart | `molplot` |
+| `aspect` | Width-to-height ratio as `W:H`. Inside a `molcrafts-figure` card the card fixes 16:10 | `16:10` |
+| `interactive` | `false`, `0`, `off` or `none` turns off pan and zoom | pan and zoom on |
+| `root` | Directory against which `$file` data references are resolved; not passed to the element | `DOCS_DIR`, then `MOLPLOT_DOCS_DIR`, then `docs/` under the working directory |
+| `theme` | `light` or `dark` picks the palette of ticks, axis lines and grid; any other value follows the page colour scheme. Text always takes the page colour | follows the page colour scheme |
+| `width` | CSS width of the chart, such as `24rem` or `100%`, never wider than the text column. Inside a `molcrafts-figure` card the card fixes the width | `min(100%, 36rem)` |
+
+`theme` and `width` are kept because the pinned `0.1.0-alpha.1` element reads
+them; the later source of `@molcrafts/ui-vega-lite` no longer does. The fenced
+body remains a portable Vega-Lite specification.

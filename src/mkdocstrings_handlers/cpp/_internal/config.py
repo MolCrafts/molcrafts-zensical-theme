@@ -125,6 +125,8 @@ class CppConfig:
                 values[name] = _as_list(value, field_name=name)
             elif name == "recursive":
                 values[name] = _as_bool(value, field_name=name)
+            elif name == "doxygen_timeout":
+                values[name] = _as_int(value, field_name=name)
             elif name == "extra_doxygen":
                 if not isinstance(value, dict):
                     raise PluginError("'extra_doxygen' must be a table/dictionary")

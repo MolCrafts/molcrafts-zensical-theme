@@ -107,6 +107,70 @@ def test_doxygen_runner_parses_demo_fixture(tmp_path: Path) -> None:
     assert index.get("demo::Channel").enum_values[0].name == "Console"
 
 
+def test_config_keeps_a_configured_doxygen_timeout_numeric() -> None:
+    assert CppConfig.from_data(input=["include"], doxygen_timeout=45).doxygen_timeout == 45
+    assert CppConfig.from_data(input=["include"], doxygen_timeout="45").doxygen_timeout == 45
+
+
+@pytest.mark.skipif(which("doxygen") is None, reason="Doxygen is not installed")
+def test_doxygen_runs_with_a_configured_timeout(tmp_path: Path) -> None:
+    _write_box_header(tmp_path)
+    config = CppConfig.from_data(input=["include"], build_dir="doxygen", doxygen_timeout=60)
+
+    result = DoxygenRunner(config, tmp_path).ensure_xml()
+
+    assert DoxygenXmlParser().parse(result.xml_dir).get("Box").kind == "class"
+
+
+def test_concept_signature_does_not_repeat_a_full_declaration(tmp_path: Path) -> None:
+    xml_dir = tmp_path / "xml"
+    xml_dir.mkdir()
+    (xml_dir / "index.xml").write_text("<doxygenindex />", encoding="utf-8")
+    # Doxygen 1.16 writes the whole declaration into <initializer>.
+    (xml_dir / "conceptdemo_1_1_equality_comparable.xml").write_text(
+        """<?xml version="1.0" encoding="UTF-8"?>
+<doxygen>
+  <compounddef id="conceptdemo_1_1_equality_comparable" kind="concept">
+    <compoundname>demo::EqualityComparable</compoundname>
+    <templateparamlist>
+      <param><type>typename T</type></param>
+    </templateparamlist>
+    <initializer>template&lt;typename T&gt;
+concept
+<ref refid="conceptdemo_1_1_equality_comparable" kindref="compound">demo::EqualityComparable</ref>
+=  requires(const T&amp; a, const T&amp; b) {
+    { a == b } -&gt; std::convertible_to&lt;bool&gt;;
+}</initializer>
+    <briefdescription><para>Comparable with operator==.</para></briefdescription>
+  </compounddef>
+</doxygen>
+""",
+        encoding="utf-8",
+    )
+
+    eq = DoxygenXmlParser().parse(xml_dir).get("demo::EqualityComparable")
+
+    assert eq.signature == (
+        "template <typename T>\n"
+        "concept demo::EqualityComparable = requires(const T& a, const T& b) "
+        "{ { a == b } -> std::convertible_to<bool>; }"
+    )
+
+
+def _write_box_header(root: Path) -> None:
+    header = root / "include" / "box.hpp"
+    header.parent.mkdir(parents=True)
+    header.write_text(
+        "/// @brief A box.\n"
+        "class Box {\n"
+        "public:\n"
+        "    /// @brief Width of the box.\n"
+        "    int width() const;\n"
+        "};\n",
+        encoding="utf-8",
+    )
+
+
 def _write_xml_fixture(tmp_path: Path) -> Path:
     xml_dir = tmp_path / "xml"
     xml_dir.mkdir(parents=True, exist_ok=True)

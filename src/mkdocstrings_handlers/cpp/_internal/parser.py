@@ -13,6 +13,9 @@ from mkdocstrings import CollectionError
 
 _SPACE_RE = re.compile(r"\s+")
 _HTML_ID_RE = re.compile(r"[^0-9A-Za-z_.:-]+")
+# Doxygen writes either the constraint alone or the whole declaration
+# (``template<...> concept Name = constraint``) into a concept's initializer.
+_CONCEPT_DECLARATION_RE = re.compile(r"^.*?\bconcept\s+[\w:]+\s*=\s*")
 _FUNCTION_KINDS = {"function", "friend"}
 _COMPOUND_KINDS = {"class", "struct", "union", "namespace", "file", "concept"}
 
@@ -284,7 +287,10 @@ class DoxygenXmlParser:
             refid=compounddef.get("id", qualified_name),
             brief=self._description(compounddef.find("briefdescription")),
             description=self._description(compounddef.find("detaileddescription")),
-            definition=self._child_text(compounddef, "initializer"),
+            definition=_CONCEPT_DECLARATION_RE.sub(
+                "",
+                self._child_text(compounddef, "initializer"),
+            ),
             template_parameters=template_params,
             location=CppLocation.from_element(compounddef.find("location")),
             protection=compounddef.get("prot", "public"),
