@@ -1,0 +1,13 @@
+# The checks of this repository: MolCrafts/molcrafts-ci/docs/ci.md.
+# The suite runs against the built wheel, so package data is tested as shipped.
+[check.test]
+paths = ["src/*", "tests/*", "examples/*", "pyproject.toml"]
+python = ["3.12", "3.13", "3.14"]
+run = [
+  "uv build --wheel --clear",
+  "uv run --isolated --no-project --with dist/*.whl --with pytest pytest -q",
+]
+
+[check.lint]
+stage = "master"
+run = "uvx pre-commit run --all-files --show-diff-on-failure"
