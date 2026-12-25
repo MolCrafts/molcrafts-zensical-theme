@@ -350,15 +350,19 @@ src/molcrafts_zensical_theme/
 
 ## CI
 
-| workflow | jobs | runs |
-| --- | --- | --- |
-| `lint.yml` | `lint / hooks`: every commit-stage hook in `.pre-commit-config.yaml` (hygiene, ruff check); `lint / workflows`: MolCrafts/molcrafts-ci/actions/check-workflows | every push, PRs into dev/master/main |
-| `test.yml` | `test / context`, `test / python (3.12)`, plus `3.13` and `3.14` on the full tier: pytest against the built wheel | every push, PRs into dev/master/main |
-| `release.yml` | `release / guard`, lint + test, `release / build`, `release / pypi`, `release / github` | `v*` tags; `workflow_dispatch` is a build-only dry run; upload only on a `v*` tag pushed to MolCrafts (`publish`) |
+Install the hooks once per clone, and `molci` once per machine:
 
-The full tier runs on every fork push, on `master` on MolCrafts, on pull
-requests, tags and dispatches; a feature-branch push to MolCrafts gets 3.12
-only. Each workflow's first job, `<file> / context`, runs
-`MolCrafts/molcrafts-ci/actions/ci-context`, and the other jobs gate on its
-outputs. Shared setup comes from `MolCrafts/molcrafts-ci/actions`. The example site is not built
+```bash
+uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1"
+uvx pre-commit install
+```
+
+A commit checks its own files. A push runs the checks of `.github/ci.toml` that
+it affects: pytest against the built wheel. `master` runs every check, on Python
+3.12, 3.13 and 3.14; a pull request from a fork gets the push checks. The scheme
+is described in
+[molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md).
+
+A `v*` tag runs `release.yml`: the tests, the build, PyPI and the GitHub
+release; `workflow_dispatch` is a build-only dry run. The example site is not built
 in CI: its C++ handler needs Doxygen, which is optional.
