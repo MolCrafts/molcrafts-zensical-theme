@@ -357,10 +357,9 @@ uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1
 uvx pre-commit install
 ```
 
-A commit checks its own files. A push runs the checks of `.github/ci.toml` that
-it affects: pytest against the built wheel. `master` runs every check, on Python
-3.12, 3.13 and 3.14; a pull request from a fork gets the push checks. The scheme
-is described in
+A commit checks its own files. A push runs every check of `.github/ci.toml` that
+it can break, to the end. GitHub repeats all of them on Linux, for a pull
+request into `master` or from a fork. The scheme is described in
 [molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md).
 
 A `v*` tag runs `release.yml`: the tests, the build, PyPI and the GitHub
