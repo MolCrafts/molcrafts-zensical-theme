@@ -43,7 +43,7 @@ class CppHandler(BaseHandler):
         except Exception as error:
             raise PluginError(f"Invalid C++ handler options: {error}") from error
 
-    def collect(self, identifier: str, options: CppOptions) -> CollectorItem:  # noqa: ARG002
+    def collect(self, identifier: str, options: CppOptions) -> CollectorItem:
         """Collect one C++ object from the Doxygen XML index."""
         return self._ensure_index().get(identifier)
 
@@ -64,7 +64,7 @@ class CppHandler(BaseHandler):
             return ()
         return self._index.aliases_for(identifier)
 
-    def update_env(self, config: Any) -> None:  # noqa: ARG002
+    def update_env(self, config: Any) -> None:
         """Install Jinja helpers."""
         self.env.trim_blocks = True
         self.env.lstrip_blocks = True
