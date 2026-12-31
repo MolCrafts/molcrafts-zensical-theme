@@ -1,9 +1,12 @@
-# Managed by prek: `prek install`
+# On commit: the staged files. On push: the pushed files, then every check of
+# .github/ci.toml that the push can break. GitHub repeats them.
+
 default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit, pre-push]
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: v6.0.0
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
@@ -12,18 +15,28 @@ repos:
       - id: check-merge-conflict
       - id: check-case-conflict
       - id: check-added-large-files
+      - id: check-json
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: detect-private-key
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.12
+    rev: v0.17.8
     hooks:
       - id: ruff-check
 
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
   - repo: local
     hooks:
-      - id: tox-py
-        name: "CI test (uv run --extra dev tox -e py)"
-        entry: uv run --extra dev tox -e py
+      - id: molci
+        name: molci push
+        entry: molci push
         language: system
         pass_filenames: false
         always_run: true
+        verbose: true
         stages: [pre-push]

@@ -115,8 +115,8 @@ custom_fences = [
 JSON); header options `preset` / `theme` / `width` / `aspect` / `interactive`
 (default aspect **`16:10`**). Use native VL `layer` + `mark: text|rule` for
 labels — there is no molplot annotation extension.
-In docs the theme caps chart width (~36rem) and `@molcrafts/molplot` scales
-type with container width so paper-preset fonts stay readable on screen.
+In docs the theme caps chart width (~36rem). `<molcrafts-chart>` scales
+type with container width so the scienceplots preset stays readable on screen.
 
 Local staging (optional): formatters copy each package `dist/` into
 `docs/assets/` when a source is found (env override → `node_modules` → monorepo):
@@ -125,11 +125,11 @@ Local staging (optional): formatters copy each package `dist/` into
 |---------|-------|-----------|----------------------|
 | `@molcrafts/molvis-stage-viewer` | `main.js` | `docs/assets/molvis-stage-viewer/` | `../molvis/stage-viewer/dist` |
 | `@molcrafts/molvis-sketch-viewer` | `main.js` | `docs/assets/molvis-sketch-viewer/` | `../molvis/sketch-viewer/dist` |
-| `@molcrafts/molplot` | `elements.js` | `docs/assets/molplot/` | `../molplot/core/dist` |
+| `@molcrafts/ui-vega-lite` | `browser.js` | `docs/assets/molcrafts-chart/` | `../molcrafts-ui/packages/vega-lite/dist/browser` |
 
-Treat `docs/assets/molplot/` as **generated** (gitignore in the consumer).
-Staging skips `*.d.ts`, `*.map`, and `*.test.js`. Overrides:
-`MOLVIS_STAGE_VIEWER_DIR`, `MOLVIS_SKETCH_VIEWER_DIR`, `MOLPLOT_ELEMENTS_DIR`,
+Treat `docs/assets/molcrafts-chart/` as **generated** (gitignore in the consumer).
+The fence emits `<molcrafts-chart>`. Staging skips `*.d.ts`, `*.map`, and `*.test.js`.
+Overrides: `MOLVIS_STAGE_VIEWER_DIR`, `MOLVIS_SKETCH_VIEWER_DIR`, `MOLCRAFTS_CHART_DIR`,
 `MOLCRAFTS_DOCS_ASSET_DIR`.
 
 The paper-charting Python package (`molcrafts-molplot`) does **not** ship a
@@ -218,15 +218,15 @@ not have. It has two parts: a **hero** driven by page front-matter, and a set of
 
 Set a `hero` mapping in the home page's front-matter; the theme's `main.html`
 renders it above the content. Every field is optional except that a hero only
-renders when the `hero` key is present. The eyebrow above the title defaults to
-"Manual" and can be changed with `hero.kicker`.
+renders when the `hero` key is present. The hero's title is the page's only
+h1. `hero.kicker` puts an eyebrow above the title; omit it and none is shown.
 
 ```yaml
 ---
 title: molpack
 hide: [navigation, toc]
 hero:
-  kicker: Manual
+  kicker: Manual                  # optional eyebrow above the title
   title: molpack                  # defaults to site_name if omitted
   description: One or two sentences of positioning.
   actions:                        # buttons; style "primary" fills, else outline
@@ -350,15 +350,18 @@ src/molcrafts_zensical_theme/
 
 ## CI
 
-| workflow | jobs | runs |
-| --- | --- | --- |
-| `lint.yml` | `lint / hooks`: every commit-stage hook in `.pre-commit-config.yaml` (hygiene, ruff check); `lint / workflows`: MolCrafts/molcrafts-ci/actions/check-workflows | every push, PRs into dev/master/main |
-| `test.yml` | `test / context`, `test / python (3.12)`, plus `3.13` and `3.14` on the full tier: pytest against the built wheel | every push, PRs into dev/master/main |
-| `release.yml` | `release / guard`, lint + test, `release / build`, `release / pypi`, `release / github` | `v*` tags; `workflow_dispatch` is a build-only dry run; upload only on a `v*` tag pushed to MolCrafts (`publish`) |
+Install the hooks once per clone, and `molci` once per machine:
 
-The full tier runs on every fork push, on `master` on MolCrafts, on pull
-requests, tags and dispatches; a feature-branch push to MolCrafts gets 3.12
-only. Each workflow's first job, `<file> / context`, runs
-`MolCrafts/molcrafts-ci/actions/ci-context`, and the other jobs gate on its
-outputs. Shared setup comes from `MolCrafts/molcrafts-ci/actions`. The example site is not built
+```bash
+uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1"
+uvx pre-commit install
+```
+
+A commit checks its own files. A push runs every check of `.github/ci.toml` that
+it can break, to the end. GitHub repeats all of them on Linux, for a pull
+request into `master` or from a fork. The scheme is described in
+[molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md).
+
+A `v*` tag runs `release.yml`: the tests, the build, PyPI and the GitHub
+release; `workflow_dispatch` is a build-only dry run. The example site is not built
 in CI: its C++ handler needs Doxygen, which is optional.

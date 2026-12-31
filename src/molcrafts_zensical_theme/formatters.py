@@ -26,12 +26,13 @@ Never stage monorepo-relative engine paths (``stage/dist``, ``sketch/dist``).
 
 from __future__ import annotations
 
-from html import escape
 import json
 import os
-from pathlib import Path
 import shutil
-from typing import Any, Mapping
+from collections.abc import Mapping
+from html import escape
+from pathlib import Path
+from typing import Any
 
 # ── MolVis vocabulary ──────────────────────────────────────────────────────
 
@@ -142,12 +143,12 @@ def _stage_npm_bundle(
     """
     cwd = Path.cwd()
     configured = os.environ.get(env_var)
-    # Monorepo sibling layouts (e.g. molpy next to molplot/core/dist).
+    # Monorepo sibling layouts (e.g. molpy next to molcrafts-ui).
     monorepo = []
-    if npm_package == "molplot":
+    if npm_package == "ui-vega-lite":
         monorepo = [
-            cwd / "molplot" / "core" / "dist",
-            cwd.parent / "molplot" / "core" / "dist",
+            cwd / "molcrafts-ui" / "packages" / "vega-lite" / "dist" / "browser",
+            cwd.parent / "molcrafts-ui" / "packages" / "vega-lite" / "dist" / "browser",
         ]
     elif npm_package == "molvis-stage-viewer":
         monorepo = [
@@ -161,9 +162,12 @@ def _stage_npm_bundle(
             cwd.parent / "molvis" / "sketch-viewer" / "dist",
             cwd.parent / "sketch-viewer" / "dist",
         ]
+    package_dist = cwd / "node_modules" / "@molcrafts" / npm_package / "dist"
+    if npm_package == "ui-vega-lite":
+        package_dist = package_dist / "browser"
     candidates = [
         Path(configured).expanduser() if configured else None,
-        cwd / "node_modules" / "@molcrafts" / npm_package / "dist",
+        package_dist,
         *monorepo,
     ]
     source = next(
@@ -190,11 +194,7 @@ def _stage_npm_bundle(
         skip: set[str] = set()
         for name in names:
             lower = name.lower()
-            if lower.endswith(".test.js") or lower.endswith(".test.d.ts"):
-                skip.add(name)
-            elif lower.endswith(".d.ts"):
-                skip.add(name)
-            elif lower.endswith(".map"):
+            if lower.endswith((".test.js", ".d.ts", ".map")):
                 skip.add(name)
         return skip
 
@@ -233,13 +233,13 @@ def _stage_local_molvis_bundle() -> None:
     _stage_local_molvis_sketch_viewer_bundle()
 
 
-def _stage_local_molplot_bundle() -> None:
-    """Stage ``@molcrafts/molplot`` into ``docs/assets/molplot``."""
+def _stage_local_chart_bundle() -> None:
+    """Stage ``@molcrafts/ui-vega-lite`` browser bundle into ``docs/assets/molcrafts-chart``."""
     _stage_npm_bundle(
-        env_var="MOLPLOT_ELEMENTS_DIR",
-        npm_package="molplot",
-        asset_subdir="molplot",
-        entry_file="elements.js",
+        env_var="MOLCRAFTS_CHART_DIR",
+        npm_package="ui-vega-lite",
+        asset_subdir="molcrafts-chart",
+        entry_file="browser.js",
     )
 
 
@@ -568,7 +568,9 @@ def _file_ref_to_vl_data(
         else:
             out = {"values": [raw]}
     else:
-        raise ValueError(f"cannot use data from {path.name}: expected list or object")
+        raise ValueError(  # noqa: TRY004 -- a bad file, not a bad argument
+            f"cannot use data from {path.name}: expected list or object"
+        )
     out.update(extra)
     return out
 
@@ -621,11 +623,13 @@ def render_molplot_element(
     interactive: str | None = None,
     docs_dir: Path | None = None,
 ) -> str:
-    """YAML/JSON Vega-Lite → ``<molplot-chart>`` (parse, resolve data, embed)."""
+    """YAML/JSON Vega-Lite → ``<molcrafts-chart>`` (parse, resolve data, embed)."""
     try:
         spec = _load_molplot_spec(source)
         if not isinstance(spec, dict):
-            raise ValueError("fence body must be a mapping (Vega-Lite top-level)")
+            raise ValueError(  # noqa: TRY004 -- a bad fence, not a bad argument
+                "fence body must be a mapping (Vega-Lite top-level)"
+            )
         root = docs_dir if docs_dir is not None else _docs_dir()
         spec = _resolve_data_refs(spec, root)
         spec = _apply_docs_config(spec)
@@ -648,11 +652,13 @@ def render_molplot_element(
         attrs += f' interactive="{escape(str(interactive).strip(), quote=True)}"'
 
     payload = json.dumps(spec, ensure_ascii=False)
+    # The figure caption is the visible title. label-hidden keeps an accessible
+    # name without drawing a second title into the plot.
     return (
         f'<div class="molplot">'
-        f"<molplot-chart{attrs}>"
+        f'<molcrafts-chart{attrs} label="Chart" label-hidden>'
         f'<script type="application/json">{payload}</script>'
-        f"</molplot-chart>"
+        f"</molcrafts-chart>"
         f"</div>"
     )
 
@@ -683,7 +689,7 @@ def molplot_fence(
 ) -> str:
     """Parse fence YAML as Vega-Lite, resolve ``$file`` data, emit chart."""
     del language, css_class, kwargs
-    _stage_local_molplot_bundle()
+    _stage_local_chart_bundle()
     return render_molplot_element(
         source,
         preset=options.get("preset"),
@@ -697,17 +703,17 @@ def molplot_fence(
 
 # Stage bundles at import time so zensical's static-asset scan sees them.
 _stage_local_molvis_bundle()
-_stage_local_molplot_bundle()
+_stage_local_chart_bundle()
 
 
 __all__ = [
-    "molvis_fence",
-    "molvis_gallery_fence",
+    "_stage_local_chart_bundle",
+    "_stage_local_molvis_bundle",
+    "_stage_local_molvis_sketch_viewer_bundle",
+    "_stage_local_molvis_stage_viewer_bundle",
     "molplot_fence",
     "molplot_validator",
+    "molvis_fence",
+    "molvis_gallery_fence",
     "render_molplot_element",
-    "_stage_local_molvis_bundle",
-    "_stage_local_molvis_stage_viewer_bundle",
-    "_stage_local_molvis_sketch_viewer_bundle",
-    "_stage_local_molplot_bundle",
 ]
